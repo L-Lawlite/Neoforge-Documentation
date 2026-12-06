@@ -22,10 +22,10 @@ A biome JSON file has the following entries:
     - `foliage_color`: Color for tree leaves and vines. Optional, if absent the value depends on `temperature` and `downfall`. Can take integer corresponding to hex color, RGB value as a list like [0,0,0] or hexadecimal value as string `#77e68f`.
     - `dry_foliage_color`: Color for leaf litter color.  Optional, if absent the value depends on `temperature` and `downfall`. Can take integer corresponding to hex color, RGB value as a list like [0,0,0] or hexadecimal value as string `#77e68f`.
     - `grass_color`: Color for grass blocks, short grass, tall grass, ferns, tall ferns, and sugar cane. Optional, if absent the value depends on `temperature` and `downfall`. Can take integer corresponding to hex color, RGB value as a list like [0,0,0] or hexadecimal value as string `#77e68f`.
-    - `grass_color_modifier`: Some biomes have specific multiplier hard coded for the grass color this is to select one of those modifiers. Accepts `none`, `dark_forest` or `swamp`. Optional, defaults to `none`. It can be extended using [extensible enum][enumextension].
-- `attributes`: Map of environment attributes applying to biome. nvironment attributes are a set of properties or modifications that affect the environment, whether visual or gameplay. All environment attributes have a default value, which can be overwritten or modified by the Dimension types, Biome definitions, timelines, or weather.List of all vanilla attributes can be found in [Minecraft wiki][enviromentattributelist]. You can also add your own environment attributes more details is given in [Enviroment Attribute section](#environment-attribute).
+    - `grass_color_modifier`: Some biomes have specific multiplier hard coded for the grass color this is to select one of those modifiers. Accepts `none`, `dark_forest` or `swamp`. Optional, defaults to `none`. It can be extended using [extensible enum][enumextension]. Example of extended enum is in [Grass Color Modifier Enum extension](#grass-color-modifier-enum-extension).
+- `attributes`: Map of environment attributes applying to biome. Environment attributes are a set of properties or modifications that affect the environment, whether visual or gameplay. All environment attributes have a default value, which can be overwritten or modified by the Dimension types, Biome definitions, timelines, or weather.List of all vanilla attributes can be found in [Minecraft wiki][enviromentattributelist]. You can also add your own environment attributes more details is given in [Enviroment Attribute section](#environment-attribute).
 - `carvers`: Any number of carvers, can take tag with `#`, an array containing IDs or a singular value of carver. Required but can be empty. Can be created through JSON files or datagen.
-- `features`: List of generation steps (can be empty). Usually contains 11 steps but can be more. Each entry on the list can be any number of placed features (can take tags, list of id or whole JSON object of placed feature). Placed feature determines where a Configured feature should be attempted to be placed using placement modifiers. See also [List of Generation steps][] 
+- `features`: List of generation steps (can be empty). Usually contains 11 steps but can be more. Each entry on the list can be any number of placed features (can take tags, list of id or whole JSON object of placed feature). Placed feature determines where a Configured feature should be attempted to be placed using placement modifiers. See also [List of Generation steps][listofgenerationsteps] 
 - `creature_spawn_probability`: Higher value results in more creatures spawned in world generation. Optional, must be between [0,1).
 - `spawn_costs`: In vanilla warped forest and soul sand valley biomes introduced a new mechanic to limit the amount of mobs that naturally spawn in them. It takes on a value for each block in the biome. Certain mobs increase that value by some number divided by their distance to the block. If a new spawn attempt would bring the "potential" of the spawning block above a certain threshold, the spawn attempt is canceled. This results in mobs not spawning too close to one another in these biomes, and new spawns in the area are completely blocked long before the full mobcap is ever reached. This all is decided by this parameter. Required, but can be empty. Only mobs listed here use the spawn cost mechanism. It is a map of entity type and spawnCostObject. Spawn cost object will contain:
     - `energy_budget`: New mob's maximum potential.
@@ -115,7 +115,7 @@ public class MyBiomes {
     public static final ResourceKey<Biome> EXAMPLE_BIOME = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(MyModID, "example_biome"));
 
     public static void bootstrap(BootstrapContext<Biome> context) {
-      // lookup for all existing placed features and carver to be given to BiomeGenerationSettings.Builder
+      // lookup for all existing placed features and carver to be given to BiomeGenerationSettings.Builder this is used to lookup placedFeatures and cavers to be placed respectively. 
       var placedFeatures = context.lookup(Registries.PLACED_FEATURE);
       var carvers = context.lookup(Registries.CARVER);
         // There are a lot of helpers provided by minecraft in `OverworldBiomes`, `NetherBiomes`, `EndBiomes` classes
@@ -176,6 +176,47 @@ You can create your own by registering it
     
     public static final Supplier<EnvironmentAttribute<...>> MY_ENVIROMENT_ATTRIBUTE = ENVIRONMENT_ATTRIBUTES.register("gameplay/my_enviroment_attribute", () -> ...)
 ```
+
+# Grass Color Modifier Enum Extension
+
+This enum is usually extended when we want to have grass more than 1 color for grass a particular biome for example swamp has grass of 2 different color based on noise. It can also be used to change the color of grass without overriding the tint like in dark forest biome. How to setup enum extensions are shown in [Enum Extension Section][enumextension].
+```java
+public class MyEnumParams {
+    public static final EnumProxy<BiomeSpecialEffects.GrassColorModifier> MY_GRASS_MODIFIER = new EnumProxy<>(
+            BiomeSpecialEffects.GrassColorModifier.class, "examplemod:my_biome", (BiomeSpecialEffects.GrassColorModifier.ColorModifier) (x, z, baseColor) -> {
+        ...
+        }
+    );
+}
+```
+
+It can be used as 
+
+
+<Tabs>
+<TabItem value="json" label="JSON" default>
+
+```json
+  ...
+ "effects": {
+    "grass_color_modifier": "none"
+  },
+  ...
+```
+
+</TabItem>
+
+<TabItem value="datagen" label="Datagen">
+
+```java
+        ...
+        .specialEffects((new BiomeSpecialEffects.Builder()).grassColorModifier(BiomeSpecialEffects.GrassColorModifier.valueOf("examplemod:my_biome")).build())
+        ...
+```
+
+</TabItem>
+
+</Tabs>
 
 [biomemodifiers]: ./biomemodifier.md
 [datagen]: ../resources/index.md#data-generation
